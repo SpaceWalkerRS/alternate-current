@@ -2,7 +2,6 @@ package alternate.current.wire;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneWireBlock;
@@ -65,7 +64,7 @@ public class WireNode extends Node {
 
 	@Override
 	int priority() {
-		return Mth.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX);
+		return Math.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX);
 	}
 
 	@Override
@@ -114,7 +113,7 @@ public class WireNode extends Node {
 			return true;
 		}
 
-		currentPower = Mth.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX);
+		currentPower = Math.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX);
 		state = state.setValue(RedstoneWireBlock.POWER, currentPower);
 
 		return LevelHelper.setWireState(level, pos, state, added);

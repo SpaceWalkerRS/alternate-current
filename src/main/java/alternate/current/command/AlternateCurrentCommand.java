@@ -2,11 +2,11 @@ package alternate.current.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import alternate.current.AlternateCurrentMod;
 import alternate.current.interfaces.mixin.IServerLevel;
@@ -14,12 +14,14 @@ import alternate.current.util.profiler.ProfilerResults;
 import alternate.current.wire.UpdateOrder;
 import alternate.current.wire.WireHandler;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.permissions.Permissions;
 
 public class AlternateCurrentCommand {
 
@@ -36,10 +38,12 @@ public class AlternateCurrentCommand {
 		}
 	}
 
+	private static final SuggestionProvider<CommandSourceStack> UPDATE_ORDER_SUGGESTIONS = SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggest(UPDATE_ORDERS, builder));
+
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		LiteralArgumentBuilder<CommandSourceStack> builder = Commands.
 			literal("alternatecurrent").
-			requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR)).
+			requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS)).
 			executes(context -> queryEnabled(context.getSource())).
 			then(Commands.
 				literal("on").
@@ -51,19 +55,21 @@ public class AlternateCurrentCommand {
 				literal("updateOrder").
 				executes(context -> queryUpdateOrder(context.getSource())).
 				then(Commands.
-					argument("updateOrder", StringArgumentType.word()).
-					suggests((context, suggestionBuilder) -> SharedSuggestionProvider.suggest(UPDATE_ORDERS, suggestionBuilder)).
-					executes(context -> setUpdateOrder(context.getSource(), parseUpdateOrder(context, "updateOrder"))))).
-			then(Commands.
+					argument("updateOrder", StringArgument.word()).
+					suggests(UPDATE_ORDER_SUGGESTIONS).
+					executes(context -> setUpdateOrder(context.getSource(), parseUpdateOrder(context, "updateOrder")))));
+
+		if (AlternateCurrentMod.DEBUG) {
+			builder.then(Commands.
 				literal("resetProfiler").
-				requires(source -> AlternateCurrentMod.DEBUG).
 				executes(context -> resetProfiler(context.getSource())));
+		}
 
 		dispatcher.register(builder);
 	}
 
 	private static UpdateOrder parseUpdateOrder(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-		String value = StringArgumentType.getString(context, name);
+		String value = StringArgument.getString(context, name);
 
 		try {
 			return UpdateOrder.byId(value);
